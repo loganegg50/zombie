@@ -82,8 +82,24 @@
                 button.addEventListener('click', () => this.switchTab(button.dataset.authTab));
             });
             this.closeButton.addEventListener('click', () => this.hide());
+            // A click can target the backdrop after a selection starts inside the dialog.
+            let backdropPress = null;
+            this.modal.addEventListener('pointerdown', (event) => {
+                backdropPress = event.target === this.modal && event.isPrimary && event.button === 0
+                    ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+            });
+            this.modal.addEventListener('pointermove', (event) => {
+                if (backdropPress && (event.pointerId !== backdropPress.id ||
+                    Math.hypot(event.clientX - backdropPress.x, event.clientY - backdropPress.y) > 5)) {
+                    backdropPress = null;
+                }
+            });
+            this.modal.addEventListener('pointercancel', () => { backdropPress = null; });
             this.modal.addEventListener('click', (event) => {
-                if (event.target === this.modal) this.hide();
+                const press = backdropPress;
+                backdropPress = null;
+                if (press && event.target === this.modal &&
+                    Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 5) this.hide();
             });
             this.modal.querySelector('[data-auth-panel="login"]').addEventListener('submit', (event) => this.handleLogin(event));
             this.modal.querySelector('[data-auth-panel="signup"]').addEventListener('submit', (event) => this.handleSignup(event));
